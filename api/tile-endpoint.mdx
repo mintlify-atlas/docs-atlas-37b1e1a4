@@ -1,0 +1,136 @@
+---
+title: 'Tile endpoint'
+description: 'Retrieve a map tile by zoom level, column, and row using XYZ/slippy map coordinates.'
+---
+
+Fetch a single raster or vector tile from a loaded MBTiles file. Pass standard XYZ (slippy map) coordinates — the server converts them to TMS internally before querying the database.
+
+## Endpoint
+
+```http
+GET /{mbtiles_name}/{z}/{x}/{y}
+```
+
+## Path parameters
+
+<ParamField path="mbtiles_name" type="string" required>
+  The name of the MBTiles file, without the `.mbtiles` extension. This must match a file that was loaded when the server started.
+</ParamField>
+
+<ParamField path="z" type="integer" required>
+  Zoom level. Valid range depends on the zoom levels present in the MBTiles file.
+</ParamField>
+
+<ParamField path="x" type="integer" required>
+  Tile column in XYZ (slippy map) coordinates.
+</ParamField>
+
+<ParamField path="y" type="integer" required>
+  Tile row in XYZ (slippy map) coordinates. The server automatically flips this to TMS convention before querying the database.
+</ParamField>
+
+<Note>
+  MBTiles files store tiles using TMS convention, where the Y-axis is inverted relative to XYZ. The server handles this conversion automatically:
+
+  ```
+  row = (2 ^ z) - 1 - y
+  ```
+
+  You always pass XYZ coordinates; no manual conversion is needed.
+</Note>
+
+## Response
+
+A successful response returns the raw tile bytes with a `Content-Type` header matching the tile format stored in the MBTiles file.
+
+### Response headers
+
+| Header | Value |
+|---|---|
+| `Content-Type` | `image/png`, `image/jpeg`, `image/jpg`, or `application/x-protobuf` |
+| `Access-Control-Allow-Origin` | `*` |
+| `Access-Control-Allow-Methods` | `GET, POST` |
+| `Access-Control-Allow-Headers` | `Content-Type` |
+
+The `Content-Type` is determined by the format recorded in the MBTiles schema (`png`, `jpeg`/`jpg`, or `pbf`).
+
+### Status codes
+
+| Code | Meaning |
+|---|---|
+| `200` | Tile found and returned successfully. |
+| `404` | The tile does not exist at the requested coordinates, or `mbtiles_name` does not match any loaded file. |
+
+## Examples
+
+<CodeGroup>
+
+```bash curl
+curl -o tile.png http://localhost:8080/mymap/14/8192/5464
+```
+
+```javascript Leaflet
+const map = L.map('map').setView([51.505, -0.09], 14);
+
+L.tileLayer('http://localhost:8080/mymap/{z}/{x}/{y}', {
+  attribution: 'My map',
+  maxZoom: 18,
+}).addTo(map);
+```
+
+```javascript MapLibre GL JS
+const map = new maplibregl.Map({
+  container: 'map',
+  style: {
+    version: 8,
+    sources: {
+      mymap: {
+        type: 'raster',
+        tiles: ['http://localhost:8080/mymap/{z}/{x}/{y}'],
+        tileSize: 256,
+      },
+    },
+    layers: [
+      {
+        id: 'mymap-layer',
+        type: 'raster',
+        source: 'mymap',
+      },
+    ],
+  },
+  center: [-0.09, 51.505],
+  zoom: 14,
+});
+```
+
+```javascript MapLibre GL JS (vector)
+const map = new maplibregl.Map({
+  container: 'map',
+  style: {
+    version: 8,
+    sources: {
+      mymap: {
+        type: 'vector',
+        tiles: ['http://localhost:8080/mymap/{z}/{x}/{y}'],
+      },
+    },
+    layers: [
+      {
+        id: 'mymap-fill',
+        type: 'fill',
+        source: 'mymap',
+        'source-layer': 'land',
+        paint: { 'fill-color': '#d4e9c7' },
+      },
+    ],
+  },
+  center: [-0.09, 51.505],
+  zoom: 14,
+});
+```
+
+</CodeGroup>
+
+<Tip>
+  The `{z}/{x}/{y}` placeholder syntax used in Leaflet and MapLibre GL JS matches the URL pattern of this endpoint exactly, so you can paste the base URL directly into your map library's tile source configuration.
+</Tip>

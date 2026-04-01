@@ -1,0 +1,273 @@
+---
+title: "Troubleshooting"
+description: "Solutions for common errors and unexpected behavior when running MBTilesPublish."
+---
+
+<AccordionGroup>
+
+  <Accordion title="File not found" icon="file-x">
+    **Symptom:** MBTilesPublish exits immediately with an error like:
+
+    ```text
+    FileNotFoundException: /data/world.mbtiles is not Found!
+    ```
+
+    **Cause:** The path passed as the `url` argument does not point to an existing file.
+
+    **Fix:**
+
+    - Confirm the path is correct, including capitalisation (paths are case-sensitive on Linux and macOS).
+    - Check that you have read permission on the file.
+    - If the path contains spaces, wrap it in quotes:
+
+    <Tabs>
+      <Tab title="Windows">
+        ```bash
+        MBTilesPublish.exe "C:\My Tiles\world.mbtiles"
+        ```
+      </Tab>
+      <Tab title="Linux / macOS">
+        ```bash
+        ./MBTilesPublish "/data/my tiles/world.mbtiles"
+        ```
+      </Tab>
+    </Tabs>
+
+    <Note>
+    This error only applies to single-file mode. If you are loading a directory, see "Folder not found" below.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Folder not found" icon="folder-x">
+    **Symptom:** MBTilesPublish exits immediately with an error like:
+
+    ```text
+    DirectoryNotFoundException: /data/tiles is not Found!
+    ```
+
+    **Cause:** You passed `--folder` (or `-f`) but the directory at the given path does not exist.
+
+    **Fix:**
+
+    - Verify the directory path is correct and that the directory exists.
+    - Make sure you are actually passing `--folder`. Without it, MBTilesPublish tries to open the path as a file and produces a `FileNotFoundException` instead.
+
+    <Tabs>
+      <Tab title="Windows">
+        ```bash
+        MBTilesPublish.exe C:\data\tiles --folder
+        ```
+      </Tab>
+      <Tab title="Linux / macOS">
+        ```bash
+        ./MBTilesPublish /data/tiles --folder
+        ```
+      </Tab>
+    </Tabs>
+  </Accordion>
+
+  <Accordion title="Tile not found (404)" icon="map-x">
+    **Symptom:** Your map client shows blank tiles, or a direct request returns HTTP 404:
+
+    ```bash
+    curl -I http://127.0.0.1:8080/world/10/512/300
+    # HTTP/1.1 404 Not Found
+    ```
+
+    **Cause:** The MBTiles file does not contain a tile for the requested zoom/column/row combination. Not all tilesets cover every zoom level or every geographic area.
+
+    **Fix:**
+
+    - Check the zoom range and bounding box for your tileset using the [metadata endpoint](/api/meta-endpoint).
+    - Enable request logging with `--log` to confirm the server is receiving your requests and to see exactly which coordinates are missing:
+
+      ```text
+      [4/1/2026 10:15:00 AM][512,300,10] No Found This Tile.
+      ```
+
+    - Verify your map client is requesting tiles within the tileset's coverage area at a supported zoom level.
+
+    <Note>
+    A 404 for a specific tile is normal behaviour — MBTilesPublish returns 404 for any tile that simply isn't stored in the database, not only for errors.
+    </Note>
+  </Accordion>
+
+  <Accordion title="MBTiles name not found (404)" icon="circle-question">
+    **Symptom:** Every request to a tileset returns 404, even at coordinates that should exist. With `--log` enabled:
+
+    ```text
+    streets is not found
+    ```
+
+    **Cause:** The name segment in the URL does not match any loaded tileset. The name is derived from the filename without its `.mbtiles` extension and is case-sensitive on Linux and macOS.
+
+    **Fix:**
+
+    - Confirm the loaded name from the startup output:
+
+      ```text
+      Streets loaded!
+      You can get the tile like http://127.0.0.1:8080/Streets/{z}/{x}/{y}
+      ```
+
+    - Match the URL name exactly, including capitalisation:
+
+      ```bash
+      # Correct (matches filename Streets.mbtiles)
+      curl http://127.0.0.1:8080/Streets/0/0/0
+
+      # Wrong (lowercase 's')
+      curl http://127.0.0.1:8080/streets/0/0/0
+      ```
+
+    - If you are in folder mode, check that the file is actually in the directory you specified and ends in `.mbtiles`.
+  </Accordion>
+
+  <Accordion title="Port already in use" icon="plug-x">
+    **Symptom:** The server fails to start with an error about the address already being in use, such as:
+
+    ```text
+    System.IO.IOException: Failed to bind to address http://0.0.0.0:8080:
+    address already in use.
+    ```
+
+    **Cause:** Another process is already listening on that port.
+
+    **Fix:**
+
+    - Choose a different port with `--ports` or `-p`:
+
+      ```bash
+      MBTilesPublish world.mbtiles -p 9000
+      ```
+
+    - Or find and stop the process occupying the port.
+
+    <Tabs>
+      <Tab title="Windows">
+        ```bash
+        netstat -ano | findstr :8080
+        ```
+      </Tab>
+      <Tab title="Linux / macOS">
+        ```bash
+        lsof -i :8080
+        ```
+      </Tab>
+    </Tabs>
+  </Accordion>
+
+  <Accordion title="Tile format not recognised" icon="triangle-exclamation">
+    **Symptom:** A tile request throws an unhandled exception with a message about a missing key, or tiles fail to load with a server error.
+
+    **Cause:** The `Format` field in the MBTiles metadata contains a value that is not in the supported MIME type dictionary (`png`, `jpeg`, `jpg`, `pbf`). MBTilesPublish applies `.ToLower()` before the lookup, so capitalisation is not the issue — the format string itself is not recognised.
+
+    **Fix:**
+
+    - Inspect the format with the metadata endpoint:
+
+      ```bash
+      curl http://127.0.0.1:8080/world/meta
+      ```
+
+      Look at the `"Format"` field in the response.
+
+    - If the format is something unexpected (for example `"webp"` or `"mvt"`), the MBTiles file was created with a non-standard format. You will need to re-export it using a tool that produces `png`, `jpeg`, or `pbf` output.
+
+    See [Supported formats](/reference/supported-formats) for the full list of recognised values.
+  </Accordion>
+
+  <Accordion title="CORS errors in the browser" icon="shield-x">
+    **Symptom:** Your browser's developer console shows an error like:
+
+    ```text
+    Access to fetch at 'http://127.0.0.1:8080/...' from origin 'http://localhost:3000'
+    has been blocked by CORS policy.
+    ```
+
+    **Cause:** This should not normally happen. MBTilesPublish adds the following CORS headers to every response:
+
+    ```
+    Access-Control-Allow-Origin: *
+    Access-Control-Allow-Methods: GET, POST
+    Access-Control-Allow-Headers: Content-Type
+    ```
+
+    The wildcard origin means any page on any domain can request tiles.
+
+    **Fix:**
+
+    - If you are seeing a CORS error, check that you are connecting to the correct host and port. A connection refused or network error can sometimes be misreported by browsers as a CORS issue.
+    - Confirm the server is actually running by opening the metadata URL directly in the browser: `http://127.0.0.1:8080/world/meta`.
+    - If you are behind a reverse proxy, make sure the proxy is not stripping or overriding the CORS headers that MBTilesPublish sets.
+  </Accordion>
+
+  <Accordion title="Tiles appear offset or misaligned" icon="map">
+    **Symptom:** Tiles load but appear shifted, upside-down relative to the base map, or covering the wrong geographic area.
+
+    **Cause:** A mismatch between the Y-axis convention used by the MBTiles file and what the map client expects.
+
+    MBTilesPublish converts incoming XYZ-style Y values to TMS-style Y values using:
+
+    ```
+    row = (2^z - 1) - y
+    ```
+
+    This means the server expects clients to send XYZ-convention Y coordinates (origin at the top-left), and it converts them to TMS internally before querying the database.
+
+    If the map client is sending TMS Y coordinates instead of XYZ coordinates, the conversion is applied twice, resulting in tiles that appear mirrored or displaced.
+
+    **Fix:**
+
+    - Most modern web map libraries (Leaflet, MapLibre GL JS, Mapbox GL JS, OpenLayers) use XYZ convention by default. No adjustment is needed for these clients.
+    - If you are constructing tile URLs manually or using a client that defaults to TMS, pass raw TMS Y values and disable any client-side Y-axis flipping so that the server's conversion produces the correct result.
+    - Check the `YAxis` field in the metadata response to confirm how the source tileset was authored:
+
+      ```bash
+      curl http://127.0.0.1:8080/world/meta
+      # "YAxis": "TMS"
+      ```
+  </Accordion>
+
+  <Accordion title="Using --log to diagnose problems" icon="terminal">
+    Passing `--log` (or `-l`) enables timestamped console output for every request that results in a 404 response. This is the primary built-in diagnostic tool.
+
+    ```bash
+    MBTilesPublish world.mbtiles --log
+    ```
+
+    Two types of log message are produced:
+
+    | Message | Meaning |
+    |---|---|
+    | `[x,y,z] No Found This Tile.` | The tile coordinates are valid but the tile is absent from the database. |
+    | `<name> is not found` | No loaded tileset matches the name segment in the URL. |
+
+    **Example output:**
+
+    ```text
+    [4/1/2026 10:23:01 AM][5,12,3] No Found This Tile.
+    [4/1/2026 10:23:02 AM]streets is not found
+    ```
+
+    <Tip>
+    Use `--log` any time you connect a new map client and tiles are not appearing. The log quickly reveals whether requests are reaching the server and what coordinates or names the client is requesting.
+    </Tip>
+
+    Log output is written to stdout. To capture it for later review, redirect stdout to a file:
+
+    <Tabs>
+      <Tab title="Windows">
+        ```bash
+        MBTilesPublish.exe world.mbtiles --log > server.log 2>&1
+        ```
+      </Tab>
+      <Tab title="Linux / macOS">
+        ```bash
+        ./MBTilesPublish world.mbtiles --log > server.log 2>&1
+        ```
+      </Tab>
+    </Tabs>
+  </Accordion>
+
+</AccordionGroup>

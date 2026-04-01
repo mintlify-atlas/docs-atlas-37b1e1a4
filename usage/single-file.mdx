@@ -1,0 +1,98 @@
+---
+title: "Serving a single file"
+description: "Load one .mbtiles file and expose it as an HTTP tile server with a single command."
+---
+
+The simplest way to use MBTilesPublish is to point it at a single `.mbtiles` file. The server starts immediately — no configuration file required.
+
+## Basic command
+
+```bash
+MBTilesPublish <path-to-file.mbtiles>
+```
+
+The positional argument `url` is the path to your `.mbtiles` file.
+
+<Tabs>
+  <Tab title="Windows">
+    ```bash
+    MBTilesPublish.exe C:\data\world.mbtiles
+    ```
+  </Tab>
+  <Tab title="Linux / macOS">
+    ```bash
+    ./MBTilesPublish /data/world.mbtiles
+    ```
+  </Tab>
+</Tabs>
+
+## What happens at startup
+
+When the file loads successfully, MBTilesPublish prints its ASCII banner and then reports the URLs you can use:
+
+```text
+  ________________
+ /_  __/ ___/ ___/___  ______   _____  _____
+  / /  \__ \\__ \/ _ \/ ___/ | / / _ \/ ___/
+ / /  ___/ /__/ /  __/ /   | |/ /  __/ /
+/_/  /____/____/\___/_/    |___/\___/_/
+
+world loaded!
+
+Server on:: 8080
+
+You can get the meta like http://127.0.0.1:8080/world/meta
+You can get the tile like http://127.0.0.1:8080/world/{z}/{x}/{y}
+```
+
+The name printed after `loaded!` is the filename without its `.mbtiles` extension. That same name becomes the URL path segment used in every request.
+
+## Available endpoints
+
+Once the server is running, two endpoints are available for every loaded file:
+
+| Endpoint | Pattern | Description |
+|---|---|---|
+| Tile | `/{name}/{z}/{x}/{y}` | Returns the raw tile bytes for the given zoom, column, and row. |
+| Metadata | `/{name}/meta` | Returns a JSON object with tileset description, version, format, and projection. |
+
+Replace `{name}` with the filename without extension, and `{z}`, `{x}`, `{y}` with integer coordinates.
+
+<Note>
+The default port is `8080`. To use a different port, pass `--ports` or `-p`. See [Running on multiple ports](/usage/multi-port) for details.
+</Note>
+
+## How the URL name is derived
+
+MBTilesPublish uses `Path.GetFileNameWithoutExtension` to extract the name from the file path. The name is case-sensitive on Linux and macOS.
+
+```text
+/data/MyCity.mbtiles  →  name: MyCity
+/data/streets.mbtiles  →  name: streets
+C:\tiles\regions.mbtiles  →  name: regions
+```
+
+<Tip>
+Renaming the file changes its URL path. If you rename `world.mbtiles` to `basemap.mbtiles`, the tile URL becomes `http://127.0.0.1:8080/basemap/{z}/{x}/{y}`. This is useful for keeping URLs stable across tileset updates — just keep the filename consistent.
+</Tip>
+
+## Error: file not found
+
+If the path you provide does not exist, MBTilesPublish throws a `FileNotFoundException` and exits:
+
+```text
+FileNotFoundException: /data/missing.mbtiles is not Found!
+```
+
+Check that the path is correct and that you have read permission on the file before running the command again.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Folder mode" icon="folder-open" href="/usage/folder-mode">
+    Serve all .mbtiles files in a directory at once.
+  </Card>
+  <Card title="Running on multiple ports" icon="network-wired" href="/usage/multi-port">
+    Bind to several ports simultaneously with one command.
+  </Card>
+</CardGroup>

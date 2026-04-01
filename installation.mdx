@@ -1,0 +1,145 @@
+---
+title: "Installation"
+description: "How to build and run MBTilesPublish on Windows, macOS, and Linux."
+---
+
+MBTilesPublish is distributed as source code. You build it locally using the .NET 6 SDK, which produces a self-contained executable or a framework-dependent binary depending on how you publish.
+
+## Prerequisites
+
+You need the **.NET 6 SDK** installed on your machine. Download it from the official .NET website for your platform.
+
+<Tip>
+You can check your installed SDK version by running `dotnet --version`. You need a version that starts with `6.`.
+</Tip>
+
+## Build from source
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the MBTilesPublish repository to your machine:
+
+    ```bash
+    git clone https://github.com/CandyACE/MBTilesPublish.git
+    cd MBTilesPublish/MBTilesPublish
+    ```
+  </Step>
+
+  <Step title="Restore dependencies">
+    Restore the NuGet packages the project depends on:
+
+    ```bash
+    dotnet restore
+    ```
+
+    This downloads BruTile.MbTiles and System.CommandLine from NuGet.
+  </Step>
+
+  <Step title="Build the project">
+    Compile the project in release mode:
+
+    ```bash
+    dotnet build -c Release
+    ```
+
+    The compiled output lands in `bin/Release/net6.0/`.
+  </Step>
+</Steps>
+
+## Publish a self-contained binary
+
+A self-contained publish bundles the .NET runtime into the output so you can run it on machines that do not have .NET installed. Specify the target platform using a [Runtime Identifier (RID)](https://learn.microsoft.com/en-us/dotnet/core/rid-catalog).
+
+<Tabs>
+  <Tab title="Windows">
+    ```bash
+    dotnet publish -c Release -r win-x64 --self-contained true
+    ```
+
+    Output: `bin/Release/net6.0/win-x64/publish/MBTilesPublish.exe`
+  </Tab>
+  <Tab title="Linux">
+    ```bash
+    dotnet publish -c Release -r linux-x64 --self-contained true
+    ```
+
+    Output: `bin/Release/net6.0/linux-x64/publish/MBTilesPublish`
+
+    Make the binary executable after publishing:
+
+    ```bash
+    chmod +x bin/Release/net6.0/linux-x64/publish/MBTilesPublish
+    ```
+  </Tab>
+  <Tab title="macOS">
+    ```bash
+    dotnet publish -c Release -r osx-x64 --self-contained true
+    ```
+
+    Output: `bin/Release/net6.0/osx-x64/publish/MBTilesPublish`
+
+    Make the binary executable after publishing:
+
+    ```bash
+    chmod +x bin/Release/net6.0/osx-x64/publish/MBTilesPublish
+    ```
+
+    For Apple Silicon (M1/M2), use `-r osx-arm64` instead.
+  </Tab>
+</Tabs>
+
+## Run after building
+
+Once built, you can run MBTilesPublish directly from the publish output directory or copy the binary to a location on your `PATH`.
+
+<Tabs>
+  <Tab title="Windows">
+    ```bash
+    MBTilesPublish.exe -p 8080 C:\path\to\your.mbtiles
+    ```
+  </Tab>
+  <Tab title="Linux / macOS">
+    ```bash
+    ./MBTilesPublish -p 8080 /path/to/your.mbtiles
+    ```
+  </Tab>
+</Tabs>
+
+If you placed the binary on your `PATH`, omit the `./` prefix.
+
+## Framework-dependent build
+
+If you don't need a standalone binary and the target machine already has .NET 6, you can run the framework-dependent output with `dotnet`:
+
+```bash
+dotnet run --project MBTilesPublish.csproj -- -p 8080 /path/to/your.mbtiles
+```
+
+Or after a standard `dotnet build`:
+
+```bash
+dotnet bin/Release/net6.0/MBTilesPublish.dll -p 8080 /path/to/your.mbtiles
+```
+
+## Platform notes
+
+| Platform | Binary name | Notes |
+|---|---|---|
+| Windows | `MBTilesPublish.exe` | Runs on Windows 10+ |
+| Linux | `MBTilesPublish` | Tested on x64; `chmod +x` required after publish |
+| macOS | `MBTilesPublish` | Use `osx-arm64` RID for Apple Silicon; `chmod +x` required |
+
+<Warning>
+On macOS, Gatekeeper may block a self-contained binary the first time you run it. Right-click the binary in Finder and choose **Open**, or run `xattr -d com.apple.quarantine MBTilesPublish` to clear the quarantine flag.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Serve your first MBTiles file in under a minute.
+  </Card>
+  <Card title="CLI reference" icon="terminal" href="/reference/cli-options">
+    All command-line flags and their default values.
+  </Card>
+</CardGroup>

@@ -1,0 +1,110 @@
+---
+title: 'Metadata endpoint'
+description: 'Retrieve metadata for a loaded MBTiles file, including format, version, attribution, and tile dimensions.'
+---
+
+Fetch the metadata stored in an MBTiles file. This is useful for inspecting a file's contents before configuring a map client, or for programmatically checking tile format and attribution.
+
+## Endpoint
+
+```http
+GET /{mbtiles_name}/meta
+```
+
+## Path parameters
+
+<ParamField path="mbtiles_name" type="string" required>
+  The name of the MBTiles file, without the `.mbtiles` extension. This must match a file that was loaded when the server started.
+</ParamField>
+
+## Response
+
+Returns a JSON object. All field values are read directly from the MBTiles file via the BruTile `MbTilesTileSource` library.
+
+### Response headers
+
+| Header | Value |
+|---|---|
+| `Content-Type` | `application/json` |
+| `Access-Control-Allow-Origin` | `*` |
+| `Access-Control-Allow-Methods` | `GET, POST` |
+| `Access-Control-Allow-Headers` | `Content-Type` |
+
+### Status codes
+
+| Code | Meaning |
+|---|---|
+| `200` | Metadata found and returned successfully. |
+| `404` | `mbtiles_name` does not match any loaded file. |
+
+### Response fields
+
+<ResponseField name="code" type="integer" required>
+  HTTP status code. Always `200` on a successful response.
+</ResponseField>
+
+<ResponseField name="data" type="object" required>
+  Metadata read from the MBTiles file.
+
+  <Expandable title="properties">
+    <ResponseField name="Description" type="string">
+      A human-readable description of the map data, as stored in the MBTiles file's metadata table.
+    </ResponseField>
+
+    <ResponseField name="Version" type="string">
+      The version of the tileset, as stored in the MBTiles file's metadata table (e.g. `"1.0.0"`).
+    </ResponseField>
+
+    <ResponseField name="Attribution" type="string">
+      Copyright or attribution text for the map data. Display this to users when showing the map, as required by most data licenses.
+    </ResponseField>
+
+    <ResponseField name="Type" type="string">
+      The layer type. Common values are `"overlay"` and `"baselayer"`.
+    </ResponseField>
+
+    <ResponseField name="Format" type="string">
+      The image format of the tiles. One of `png`, `jpeg`, or `pbf` (Mapbox Vector Tiles). Use this value to configure the correct source type in your map client.
+    </ResponseField>
+
+    <ResponseField name="SRS" type="string">
+      The spatial reference system identifier for the tileset projection (e.g. `"EPSG:3857"` for Web Mercator).
+    </ResponseField>
+
+    <ResponseField name="YAxis" type="string">
+      The Y-axis convention stored in the MBTiles file — typically `"TMS"`. The tile endpoint automatically converts from XYZ to TMS, so you do not need to handle this yourself.
+    </ResponseField>
+
+    <ResponseField name="Size" type="string">
+      The tile dimensions in pixels, formatted as `"width*height"` (e.g. `"256*256"`). This value is derived from zoom level 0.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example
+
+```bash curl
+curl http://localhost:8080/mymap/meta
+```
+
+### Example response
+
+```json 200
+{
+  "code": 200,
+  "data": {
+    "Description": "Street map of the city centre",
+    "Version": "1.0.0",
+    "Attribution": "© OpenStreetMap contributors",
+    "Type": "baselayer",
+    "Format": "png",
+    "SRS": "EPSG:3857",
+    "YAxis": "TMS",
+    "Size": "256*256"
+  }
+}
+```
+
+<Note>
+  Field values depend entirely on what was written into the MBTiles file when it was created. Fields not present in the source file may be empty strings.
+</Note>

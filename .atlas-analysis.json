@@ -1,0 +1,50 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "MBTilesPublish",
+  "projectDescription": "A cross-platform CLI tool that instantly publishes MBTiles map data as a local HTTP tile server.",
+  "theme": "aspen",
+  "primaryColor": "#2E7D6B",
+  "lightColor": "#4CAF91",
+  "darkColor": "#1A4D40",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "installation", "quickstart"]
+          },
+          {
+            "group": "Usage",
+            "pages": ["usage/single-file", "usage/folder-mode", "usage/multi-port"]
+          },
+          {
+            "group": "HTTP API",
+            "pages": ["api/tile-endpoint", "api/meta-endpoint"]
+          },
+          {
+            "group": "Reference",
+            "pages": ["reference/cli-options", "reference/supported-formats", "reference/troubleshooting"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Serve MBTiles files as a local tile server over HTTP",
+    "Cross-platform support (Windows, macOS, Linux via .NET 6)",
+    "Serve a single .mbtiles file or an entire folder of files",
+    "Support for multiple simultaneous ports",
+    "Tile endpoint with XYZ/TMS coordinate system (automatic Y-axis flip)",
+    "Metadata endpoint exposing MBTiles schema info as JSON",
+    "CORS headers enabled by default for browser-based map clients",
+    "Optional request logging to console",
+    "Supports PNG, JPEG, and PBF (vector) tile formats"
+  ],
+  "publicApiSurface": [
+    "CLI: MBTilesPublish <url> [--ports|-p <port>] [--log|-l] [--folder|-f]",
+    "HTTP GET /{mbtiles_name}/{z}/{x}/{y} — Retrieve a map tile",
+    "HTTP GET /{mbtiles_name}/meta — Retrieve MBTiles metadata as JSON"
+  ]
+}

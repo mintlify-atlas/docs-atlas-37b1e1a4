@@ -1,0 +1,85 @@
+---
+title: "Introduction"
+description: "What MBTilesPublish is, how it works, and who it's for."
+---
+
+MBTilesPublish is a cross-platform command-line tool that turns any `.mbtiles` file into a live HTTP tile server with a single command. It lets you serve raster and vector map tiles locally — no cloud account, no tile hosting service, no infrastructure setup required.
+
+## The problem it solves
+
+MBTiles is a widely used SQLite-based format for storing map tile data. Map libraries like Mapbox GL JS and Leaflet expect tiles to be served over HTTP as `/{z}/{x}/{y}` endpoints. Bridging the gap — getting from a local `.mbtiles` file to an HTTP server your map client can consume — typically involves standing up a tile server, configuring routing, and handling CORS.
+
+MBTilesPublish collapses that into one command. Point it at a file or folder, choose a port, and your tiles are immediately available at a standards-compliant XYZ URL.
+
+## Who it's for
+
+MBTilesPublish is useful for anyone who works with local or offline map data:
+
+- **GIS developers** prototyping with basemap or overlay data before deploying to production
+- **Map application developers** who need a local tile source during development or testing
+- **Data teams** distributing map datasets internally without a hosted tile service
+- **Field teams** needing offline tile access without internet connectivity
+
+## How it works
+
+MBTilesPublish is built on two main components:
+
+- **ASP.NET Core** — provides the HTTP server, routing, and CORS middleware
+- **BruTile.MbTiles** — reads tile data and metadata from the MBTiles SQLite database
+
+When you start MBTilesPublish, it opens the specified `.mbtiles` file (or all files in a folder), registers route handlers for tile and metadata requests, binds to the specified port(s), and starts listening. Every tile request is fulfilled by reading the corresponding row from the SQLite database and returning the raw bytes with the correct MIME type.
+
+<Note>
+MBTilesPublish runs entirely on your machine. No data is sent to any external service.
+</Note>
+
+## Key capabilities
+
+<CardGroup cols={2}>
+  <Card title="Single file mode" icon="file" href="/usage/single-file">
+    Pass a single `.mbtiles` file path to serve it immediately on the chosen port.
+  </Card>
+  <Card title="Folder mode" icon="folder-open" href="/usage/folder-mode">
+    Use `--folder` to load every `.mbtiles` file in a directory, each accessible under its own name.
+  </Card>
+  <Card title="Multi-port binding" icon="network-wired" href="/usage/multi-port">
+    Pass a comma-separated list of ports to `--ports` and serve tiles on multiple ports simultaneously.
+  </Card>
+  <Card title="CORS enabled by default" icon="shield-check" href="/api/tile-endpoint">
+    Every response includes `Access-Control-Allow-Origin: *`, so browser-based map clients connect without a proxy.
+  </Card>
+  <Card title="Raster and vector tiles" icon="map" href="/reference/supported-formats">
+    Serves PNG, JPEG, and PBF (Mapbox Vector Tiles) tiles with correct MIME types automatically.
+  </Card>
+  <Card title="Tile metadata endpoint" icon="database" href="/api/meta-endpoint">
+    A `/meta` route exposes tileset description, version, attribution, format, SRS, and tile dimensions as JSON.
+  </Card>
+</CardGroup>
+
+## HTTP endpoints
+
+Once running, MBTilesPublish exposes two routes per loaded tileset:
+
+| Endpoint | Description |
+|---|---|
+| `GET /{mbtiles_name}/{z}/{x}/{y}` | Returns the raw tile bytes for the given zoom, column, and row |
+| `GET /{mbtiles_name}/meta` | Returns tileset metadata as JSON |
+
+The `{mbtiles_name}` segment is derived from the filename without the `.mbtiles` extension. For example, a file named `world.mbtiles` is served under `/world/`.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install MBTilesPublish on Windows, macOS, or Linux.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Serve your first MBTiles file in under a minute.
+  </Card>
+  <Card title="CLI reference" icon="terminal" href="/reference/cli-options">
+    All command-line flags and their default values.
+  </Card>
+  <Card title="HTTP API" icon="globe" href="/api/tile-endpoint">
+    Full reference for the tile and metadata endpoints.
+  </Card>
+</CardGroup>

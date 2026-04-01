@@ -1,0 +1,103 @@
+---
+title: "Running on multiple ports"
+description: "Bind MBTilesPublish to several ports at once by passing a comma-separated list to --ports."
+---
+
+By default MBTilesPublish listens on port `8080`. You can override this with the `--ports` flag and supply a comma-separated list of ports to bind on all of them simultaneously. Every port serves identical data.
+
+## Command syntax
+
+```bash
+MBTilesPublish --ports <port1,port2,...> <path-to-file.mbtiles>
+```
+
+You can also use the short form `-p`:
+
+```bash
+MBTilesPublish -p <port1,port2,...> <path-to-file.mbtiles>
+```
+
+## Examples
+
+<Tabs>
+  <Tab title="Windows">
+    ```bash
+    MBTilesPublish.exe -p 8080,8081,8082 C:\tiles\world.mbtiles
+    ```
+  </Tab>
+  <Tab title="Linux / macOS">
+    ```bash
+    ./MBTilesPublish -p 8080,8081,8082 /srv/tiles/world.mbtiles
+    ```
+  </Tab>
+</Tabs>
+
+You can combine multi-port with folder mode:
+
+```bash
+./MBTilesPublish --ports 8080,9090 --folder /srv/tiles
+```
+
+## How port binding works
+
+MBTilesPublish calls `app.Urls.Add("http://0.0.0.0:{port}")` for each entry in the list. Binding on `0.0.0.0` means the server accepts connections on **all network interfaces** — loopback, LAN, and any virtual adapters — not just `localhost`.
+
+<Warning>
+Binding on `0.0.0.0` makes the server reachable from other machines on the same network. Run MBTilesPublish behind a firewall or reverse proxy if you do not want to expose tile data publicly.
+</Warning>
+
+## Console output
+
+The startup output lists a URL pair for every combination of loaded file and port:
+
+```text
+  ________________
+ /_  __/ ___/ ___/___  ______   _____  _____
+  / /  \__ \\__ \/ _ \/ ___/ | / / _ \/ ___/
+ / /  ___/ /__/ /  __/ /   | |/ /  __/ /
+/_/  /____/____/\___/_/    |___/\___/_/
+
+world loaded!
+
+Server on:: 8080,8081,8082
+
+You can get the meta like http://127.0.0.1:8080/world/meta
+You can get the tile like http://127.0.0.1:8080/world/{z}/{x}/{y}
+You can get the meta like http://127.0.0.1:8081/world/meta
+You can get the tile like http://127.0.0.1:8081/world/{z}/{x}/{y}
+You can get the meta like http://127.0.0.1:8082/world/meta
+You can get the tile like http://127.0.0.1:8082/world/{z}/{x}/{y}
+```
+
+When folder mode is also active, the output expands to cover every file–port combination.
+
+## Default port
+
+If you omit `--ports` entirely, MBTilesPublish uses port `8080`:
+
+```bash
+./MBTilesPublish /srv/tiles/world.mbtiles
+# → binds to http://0.0.0.0:8080
+```
+
+## Use case: serving behind multiple reverse proxies
+
+Running on multiple ports lets you place different reverse proxies in front of the same tile data. For example, one proxy might handle HTTPS termination for external clients on port `443` while an internal nginx instance forwards from port `8081` within a private network — both backed by the single MBTilesPublish process on ports `8080` and `8081`.
+
+<Tip>
+Multiple ports are also useful during testing. You can point separate map clients at different ports and compare configurations side-by-side without running additional processes.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Serving a single file" icon="file" href="/usage/single-file">
+    Understand how a single .mbtiles file is loaded and named.
+  </Card>
+  <Card title="Serving a folder" icon="folder-open" href="/usage/folder-mode">
+    Load every .mbtiles file in a directory with the --folder flag.
+  </Card>
+  <Card title="CLI reference" icon="terminal" href="/reference/cli-options">
+    Full list of flags and their default values.
+  </Card>
+</CardGroup>

@@ -1,80 +1,180 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Serve your first MBTiles file as an HTTP tile server in under a minute."
 ---
 
-## Get started in three steps
+This guide walks you through serving a single `.mbtiles` file and connecting to it from a browser-based map client.
 
-Get your documentation site running locally and make your first customization.
+## Serve a single file
 
-### Step 1: Set up your local environment
+Run MBTilesPublish with a port and the path to your `.mbtiles` file:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Tabs>
+  <Tab title="Windows">
+    ```bash
+    MBTilesPublish.exe -p 8090 C:\data\world.mbtiles
+    ```
+  </Tab>
+  <Tab title="Linux / macOS">
+    ```bash
+    ./MBTilesPublish -p 8090 /data/world.mbtiles
+    ```
+  </Tab>
+</Tabs>
 
-### Step 2: Deploy your changes
+## What you'll see in the terminal
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+After startup, MBTilesPublish prints the tile and metadata URLs for every loaded file:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+```text
+  ________________
+ /_  __/ ___/ ___/___  ______   _____  _____
+  / /  \__ \\__ \/ _ \/ ___/ | / / _ \/ ___/
+ / /  ___/ /__/ /  __/ /   | |/ /  __/ /
+/_/  /____/____/\___/_/    |___/\___/_/
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+world loaded!
 
-### Step 3: Go live
+Server on:: 8090
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+You can get the meta like http://127.0.0.1:8090/world/meta
+You can get the tile like http://127.0.0.1:8090/world/{z}/{x}/{y}
+```
+
+The `{z}/{x}/{y}` placeholder is the literal template — replace those segments with real zoom, column, and row values when constructing URLs by hand, or pass the template directly to your map library.
+
+## Open the metadata endpoint
+
+Visit the metadata URL in your browser to confirm the server is running and inspect your tileset:
+
+```text
+http://127.0.0.1:8090/world/meta
+```
+
+You'll receive a JSON response like this:
+
+```json
+{
+  "code": 200,
+  "data": {
+    "Description": "A sample world tileset",
+    "Version": "1.0.0",
+    "Attribution": "© OpenStreetMap contributors",
+    "Type": "overlay",
+    "Format": "png",
+    "SRS": "EPSG:3857",
+    "YAxis": "TMS",
+    "Size": "256*256"
+  }
+}
+```
+
+## Connect a map client
+
+Plug the tile URL template into any XYZ-compatible map library. Below are examples for Leaflet and Mapbox GL JS.
+
+<Note>
+CORS is enabled by default (`Access-Control-Allow-Origin: *`), so these examples work directly from a browser without a proxy.
+</Note>
+
+<CodeGroup>
+
+```html leaflet.html
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>MBTilesPublish — Leaflet example</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>html, body, #map { height: 100%; margin: 0; }</style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([0, 0], 2);
+
+    L.tileLayer('http://127.0.0.1:8090/world/{z}/{x}/{y}', {
+      attribution: '© OpenStreetMap contributors',
+      tileSize: 256
+    }).addTo(map);
+  </script>
+</body>
+</html>
+```
+
+```html mapbox-gl.html
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>MBTilesPublish — Mapbox GL JS example</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet" />
+  <style>html, body, #map { height: 100%; margin: 0; }</style>
+</head>
+<body>
+  <div id="map"></div>
+  <script>
+    // Mapbox GL JS requires a token for its own APIs, but not for custom tile sources.
+    mapboxgl.accessToken = 'YOUR_MAPBOX_TOKEN';
+
+    const map = new mapboxgl.Map({
+      container: 'map',
+      style: {
+        version: 8,
+        sources: {
+          'mbtiles-source': {
+            type: 'raster',
+            tiles: ['http://127.0.0.1:8090/world/{z}/{x}/{y}'],
+            tileSize: 256
+          }
+        },
+        layers: [{
+          id: 'mbtiles-layer',
+          type: 'raster',
+          source: 'mbtiles-source'
+        }]
+      },
+      center: [0, 0],
+      zoom: 2
+    });
+  </script>
+</body>
+</html>
+```
+
+</CodeGroup>
+
+<Tip>
+For vector tiles (PBF format), set `type: 'vector'` in the Mapbox GL JS source and add a corresponding `fill` or `line` layer that references the correct source layer name from your tileset.
+</Tip>
+
+## Request a tile directly
+
+You can also fetch a single tile with `curl` to verify the server is returning data:
+
+```bash
+curl -o tile.png "http://127.0.0.1:8090/world/0/0/0"
+```
+
+A successful response returns the raw tile bytes. A missing tile returns `404`.
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Folder mode" icon="folder-open" href="/usage/folder-mode">
+    Serve multiple MBTiles files from a single directory.
+  </Card>
+  <Card title="Multi-port" icon="network-wired" href="/usage/multi-port">
+    Bind to several ports at once with a comma-separated list.
+  </Card>
+  <Card title="CLI reference" icon="terminal" href="/reference/cli-options">
+    All command-line flags and their default values.
+  </Card>
+  <Card title="HTTP API" icon="globe" href="/api/tile-endpoint">
+    Full reference for the tile and metadata endpoints.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

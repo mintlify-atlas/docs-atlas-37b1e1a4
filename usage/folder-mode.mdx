@@ -1,0 +1,123 @@
+---
+title: "Serving a folder"
+description: "Load every .mbtiles file in a directory and serve them all as named tile endpoints with a single command."
+---
+
+Folder mode lets you serve multiple tilesets simultaneously without listing each file individually. Pass the `--folder` flag and a directory path, and MBTilesPublish loads every `.mbtiles` file it finds at the top level of that directory.
+
+## Command syntax
+
+```bash
+MBTilesPublish --folder <path-to-folder>
+```
+
+You can also use the short form `-f`:
+
+```bash
+MBTilesPublish -f <path-to-folder>
+```
+
+<Tabs>
+  <Tab title="Windows">
+    ```bash
+    MBTilesPublish.exe --folder C:\tiles
+    ```
+  </Tab>
+  <Tab title="Linux / macOS">
+    ```bash
+    ./MBTilesPublish --folder /srv/tiles
+    ```
+  </Tab>
+</Tabs>
+
+## How files are discovered
+
+MBTilesPublish calls `GetFiles("*.mbtiles")` on the directory you provide. This matches only files directly inside the folder — it does **not** recurse into subdirectories.
+
+Given this directory layout:
+
+```text
+/srv/tiles/
+├── world.mbtiles
+├── streets.mbtiles
+├── terrain.mbtiles
+└── archive/
+    └── old-basemap.mbtiles   ← not loaded
+```
+
+Running `./MBTilesPublish --folder /srv/tiles` loads `world`, `streets`, and `terrain`. The file inside `archive/` is ignored.
+
+## Console output
+
+Each file is reported as it loads, followed by the full list of URLs:
+
+```text
+  ________________
+ /_  __/ ___/ ___/___  ______   _____  _____
+  / /  \__ \\__ \/ _ \/ ___/ | / / _ \/ ___/
+ / /  ___/ /__/ /  __/ /   | |/ /  __/ /
+/_/  /____/____/\___/_/    |___/\___/_/
+
+world loaded!
+streets loaded!
+terrain loaded!
+
+Server on:: 8080
+
+You can get the meta like http://127.0.0.1:8080/world/meta
+You can get the tile like http://127.0.0.1:8080/world/{z}/{x}/{y}
+You can get the meta like http://127.0.0.1:8080/streets/meta
+You can get the tile like http://127.0.0.1:8080/streets/{z}/{x}/{y}
+You can get the meta like http://127.0.0.1:8080/terrain/meta
+You can get the tile like http://127.0.0.1:8080/terrain/{z}/{x}/{y}
+```
+
+## Named endpoints
+
+Each file gets its own pair of endpoints, keyed by filename without extension:
+
+| Endpoint | Pattern |
+|---|---|
+| Tile | `/{filename-without-extension}/{z}/{x}/{y}` |
+| Metadata | `/{filename-without-extension}/meta` |
+
+All tilesets share the same port. Use the name segment to target a specific tileset:
+
+```text
+http://127.0.0.1:8080/world/2/1/1
+http://127.0.0.1:8080/streets/2/1/1
+http://127.0.0.1:8080/terrain/2/1/1
+```
+
+<Note>
+File names are case-sensitive on Linux and macOS. A file named `Streets.mbtiles` is served at `/Streets/{z}/{x}/{y}`, not `/streets/{z}/{x}/{y}`.
+</Note>
+
+## Use case: serving multiple map layers
+
+Folder mode is well suited for applications that composite several independent tilesets — for example, a basemap, a road network overlay, and an elevation layer served from the same process. Your map client requests each layer from its own named URL, and MBTilesPublish routes each request to the correct file.
+
+<Tip>
+To add or remove a tileset without restarting the server, you can run a second MBTilesPublish process on a different port pointing at an updated folder. Switch your client over when the new process is ready, then stop the old one.
+</Tip>
+
+## Error: directory not found
+
+If the path you provide does not exist, MBTilesPublish throws a `DirectoryNotFoundException` and exits:
+
+```text
+DirectoryNotFoundException: /srv/missing is not Found!
+```
+
+Verify the directory path and your read permissions before running the command again.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Serving a single file" icon="file" href="/usage/single-file">
+    Load one .mbtiles file with the basic command.
+  </Card>
+  <Card title="Running on multiple ports" icon="network-wired" href="/usage/multi-port">
+    Combine folder mode with multiple ports to bind on several addresses at once.
+  </Card>
+</CardGroup>

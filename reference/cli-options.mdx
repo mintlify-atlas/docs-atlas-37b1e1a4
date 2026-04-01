@@ -1,0 +1,115 @@
+---
+title: "CLI options"
+description: "Complete reference for every argument and flag accepted by MBTilesPublish."
+---
+
+MBTilesPublish is invoked from the command line with one required positional argument and three optional flags. The server runs until you press **Ctrl+C**.
+
+## Synopsis
+
+```bash
+MBTilesPublish <url> [--ports <ports>] [--log] [--folder]
+```
+
+On Windows, replace `MBTilesPublish` with `MBTilesPublish.exe`. On Linux and macOS, prefix with `./` if the binary is in the current directory.
+
+## Arguments and flags
+
+<ParamField path="url" type="string" required>
+  Path to a `.mbtiles` file, or to a folder when `--folder` is also passed.
+
+  The filename without its `.mbtiles` extension becomes the name segment in every URL:
+
+  ```
+  /data/world.mbtiles  →  http://127.0.0.1:8080/world/{z}/{x}/{y}
+  ```
+
+  The name is case-sensitive on Linux and macOS.
+</ParamField>
+
+<ParamField path="--ports" type="string" default="8080">
+  Comma-separated list of ports to listen on. Short form: `-p`.
+
+  The server binds to `0.0.0.0` on each port, so it is reachable on all network interfaces, not just `localhost`.
+
+  ```bash
+  # Single port
+  MBTilesPublish world.mbtiles -p 9000
+
+  # Multiple ports
+  MBTilesPublish world.mbtiles --ports 8080,8081,9000
+  ```
+</ParamField>
+
+<ParamField path="--log" type="boolean">
+  Print a timestamped message to the console for each 404 response. Short form: `-l`.
+
+  When enabled, each unresolved request logs the tileset name or tile coordinates that were not found. This flag has no effect on successful responses. See [Diagnosing 404s with --log](#diagnosing-404s-with---log) below.
+</ParamField>
+
+<ParamField path="--folder" type="boolean">
+  Treat `url` as a directory path instead of a file path. Short form: `-f`.
+
+  When set, MBTilesPublish scans the directory for every file matching `*.mbtiles` and loads them all. Each file is served under its own name segment. See [Folder mode](/usage/folder-mode) for a full walkthrough.
+</ParamField>
+
+## Examples
+
+<CodeGroup>
+
+```bash Single file, default port
+MBTilesPublish world.mbtiles
+```
+
+```bash Single file, custom port
+MBTilesPublish world.mbtiles -p 9000
+```
+
+```bash Single file, multiple ports
+MBTilesPublish world.mbtiles --ports 8080,8081
+```
+
+```bash Folder mode
+MBTilesPublish /data/tiles --folder
+```
+
+```bash Folder mode with logging
+MBTilesPublish /data/tiles -f -l -p 9000
+```
+
+</CodeGroup>
+
+<Tabs>
+  <Tab title="Windows">
+    ```bash
+    MBTilesPublish.exe C:\data\world.mbtiles -p 8080 --log
+    ```
+  </Tab>
+  <Tab title="Linux / macOS">
+    ```bash
+    ./MBTilesPublish /data/world.mbtiles -p 8080 --log
+    ```
+  </Tab>
+</Tabs>
+
+## Exit behavior
+
+MBTilesPublish runs until you stop it manually. Press **Ctrl+C** in the terminal to shut down the HTTP server and exit the process. There is no graceful-shutdown delay — the process exits immediately.
+
+## Diagnosing 404s with `--log`
+
+By default, 404 responses are silent. Passing `--log` (or `-l`) causes MBTilesPublish to write a timestamped entry to the console for every request that returns a 404. Two kinds of message are produced:
+
+| Situation | Log message |
+|---|---|
+| Tile coordinates not in the MBTiles file | `[x,y,z] No Found This Tile.` |
+| Name segment doesn't match any loaded file | `<name> is not found` |
+
+```text
+[4/1/2026 10:23:01 AM][5,12,3] No Found This Tile.
+[4/1/2026 10:23:02 AM]streets is not found
+```
+
+<Tip>
+Add `--log` during development or when connecting a new map client to quickly confirm whether tile requests are reaching the server and which coordinates are being requested.
+</Tip>
